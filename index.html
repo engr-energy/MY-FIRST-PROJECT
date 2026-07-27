@@ -1,0 +1,1033 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EnergiScope Pakistan — ESP</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- SheetJS for Excel upload -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Inter', sans-serif;
+      color: #1a1a2e;
+      background: #f8f9fd;
+      line-height: 1.6;
+      scroll-behavior: smooth;
+    }
+
+    /* ─── NAV ─── */
+    nav {
+      position: fixed; top: 0; width: 100%; z-index: 1000;
+      background: rgba(255,255,255,.85);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(0,0,0,.06);
+      padding: 0 2rem;
+      height: 68px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    nav .logo {
+      font-weight: 800; font-size: 1.35rem;
+      display: flex; align-items: center; gap: .5rem;
+      cursor: pointer;
+    }
+    nav .logo span { color: #2563eb; }
+    nav .logo small { font-weight: 400; font-size: .7rem; color: #64748b; letter-spacing: .1em; margin-left: .25rem; }
+    nav .nav-links { display: flex; gap: 2rem; align-items: center; }
+    nav .nav-links a {
+      text-decoration: none; color: #334155; font-size: .9rem; font-weight: 500;
+      transition: color .2s; cursor: pointer;
+    }
+    nav .nav-links a:hover { color: #2563eb; }
+    nav .nav-links .cta {
+      background: #2563eb; color: #fff !important; padding: .5rem 1.25rem;
+      border-radius: 8px; font-weight: 600;
+    }
+    nav .nav-links .cta:hover { background: #1d4ed8; }
+    .hamburger { display: none; flex-direction: column; gap: 5px; cursor: pointer; }
+    .hamburger span { width: 26px; height: 3px; background: #334155; border-radius: 3px; }
+
+    @media (max-width: 900px) {
+      nav .nav-links { display: none; flex-direction: column; position: absolute; top: 68px; left: 0; width: 100%; background: #fff; padding: 1.5rem; box-shadow: 0 10px 30px rgba(0,0,0,.08); gap: 1rem; }
+      nav .nav-links.open { display: flex; }
+      .hamburger { display: flex; }
+    }
+
+    /* ─── HERO ─── */
+    .hero {
+      margin-top: 68px;
+      height: 92vh; min-height: 560px;
+      background:
+        linear-gradient(135deg, rgba(15,23,42,.82) 0%, rgba(30,58,95,.65) 100%),
+        url('https://images.unsplash.com/photo-1473341304170-971dccb5ac1e?w=1600&q=85') center/cover no-repeat fixed;
+      display: flex; align-items: center; justify-content: center;
+      text-align: center; color: #fff;
+      padding: 0 1.5rem;
+    }
+    .hero h1 {
+      font-size: clamp(2.4rem, 7vw, 4.8rem);
+      font-weight: 800; line-height: 1.12; letter-spacing: -.02em;
+    }
+    .hero h1 span { color: #60a5fa; }
+    .hero p {
+      font-size: clamp(1rem, 2.5vw, 1.35rem);
+      max-width: 640px; margin: 1.5rem auto 2.5rem;
+      color: #cbd5e1; font-weight: 300;
+    }
+    .hero .btn-group { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; }
+    .hero .btn {
+      padding: .85rem 2.2rem; border-radius: 10px;
+      font-weight: 600; font-size: 1rem; text-decoration: none;
+      transition: transform .2s, box-shadow .2s; display: inline-block;
+    }
+    .hero .btn:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(37,99,235,.35); }
+    .hero .btn-primary { background: #2563eb; color: #fff; }
+    .hero .btn-outline { border: 2px solid rgba(255,255,255,.5); color: #fff; }
+    .hero .btn-outline:hover { border-color: #fff; background: rgba(255,255,255,.08); }
+    .scroll-indicator {
+      position: absolute; bottom: 2rem; left: 50%; transform: translateX(-50%);
+      animation: bounce 2s infinite; cursor: pointer;
+    }
+    .scroll-indicator svg { width: 28px; height: 28px; stroke: rgba(255,255,255,.5); }
+    @keyframes bounce { 0%,100%{transform:translateX(-50%) translateY(0)} 50%{transform:translateX(-50%) translateY(8px)} }
+
+    /* ─── SECTIONS ─── */
+    section { padding: 5rem 1.5rem; }
+    .section-inner { max-width: 1200px; margin: 0 auto; }
+    .section-label {
+      display: inline-block; font-size: .75rem; font-weight: 700; letter-spacing: .12em;
+      text-transform: uppercase; color: #2563eb; background: rgba(37,99,235,.08);
+      padding: .3rem .85rem; border-radius: 20px; margin-bottom: 1rem;
+    }
+    section h2 {
+      font-size: clamp(1.8rem, 4vw, 2.6rem);
+      font-weight: 700; margin-bottom: 1rem; letter-spacing: -.01em;
+    }
+    section h2 + p { color: #64748b; max-width: 640px; margin-bottom: 3rem; font-size: 1.05rem; }
+
+    /* ─── STATS ─── */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1.5rem;
+    }
+    .stat-card {
+      background: #fff; border-radius: 16px; padding: 2rem 1.5rem;
+      text-align: center; box-shadow: 0 1px 3px rgba(0,0,0,.04);
+      border: 1px solid #eef2f6; transition: transform .2s, box-shadow .2s;
+    }
+    .stat-card:hover { transform: translateY(-4px); box-shadow: 0 12px 40px rgba(0,0,0,.06); }
+    .stat-card .number {
+      font-size: 2.4rem; font-weight: 800; color: #2563eb; line-height: 1;
+    }
+    .stat-card .unit { font-size: .95rem; color: #64748b; font-weight: 400; display: block; margin-top: .3rem; }
+    .stat-card .label { margin-top: .75rem; color: #334155; font-weight: 500; font-size: .9rem; }
+
+    /* ─── CHARTS ─── */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2rem;
+    }
+    .chart-box {
+      background: #fff; border-radius: 20px; padding: 1.5rem;
+      border: 1px solid #eef2f6; box-shadow: 0 1px 3px rgba(0,0,0,.04);
+    }
+    .chart-box h3 { font-size: 1rem; font-weight: 600; margin-bottom: 1rem; color: #334155; }
+    .chart-box canvas { max-height: 350px; max-width: 100%; }
+
+    @media (max-width: 768px) {
+      .charts-grid { grid-template-columns: 1fr; }
+    }
+
+    /* ─── ENERGY CARDS ─── */
+    .energy-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 2rem;
+    }
+    .energy-card {
+      background: #fff; border-radius: 20px; overflow: hidden;
+      box-shadow: 0 1px 3px rgba(0,0,0,.04);
+      border: 1px solid #eef2f6;
+      transition: transform .25s, box-shadow .25s;
+    }
+    .energy-card:hover { transform: translateY(-6px); box-shadow: 0 20px 50px rgba(0,0,0,.07); }
+    .energy-card .card-img {
+      height: 200px; background-size: cover; background-position: center;
+    }
+    .energy-card .card-body { padding: 1.5rem; }
+    .energy-card .card-body h3 { font-size: 1.2rem; font-weight: 700; margin-bottom: .5rem; }
+    .energy-card .card-body p { color: #64748b; font-size: .92rem; line-height: 1.7; }
+    .energy-card .tag {
+      display: inline-block; font-size: .7rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: .08em; padding: .2rem .7rem; border-radius: 6px; margin-bottom: .75rem;
+    }
+    .tag-solar { background: #fef3c7; color: #b45309; }
+    .tag-wind  { background: #d1fae5; color: #065f46; }
+    .tag-hydro { background: #dbeafe; color: #1e40af; }
+    .tag-thermal{ background: #fce4ec; color: #9b1c31; }
+    .tag-nuclear{ background: #ede9fe; color: #5b21b6; }
+
+    /* ─── PROVINCES ─── */
+    .province-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1.5rem;
+    }
+    .province-card {
+      background: #fff; border-radius: 20px; padding: 2rem 1.5rem;
+      border: 1px solid #eef2f6; text-align: center;
+      transition: transform .25s, box-shadow .25s;
+    }
+    .province-card:hover { transform: translateY(-4px); box-shadow: 0 12px 40px rgba(0,0,0,.07); }
+    .province-card .flag { font-size: 2.4rem; margin-bottom: .75rem; }
+    .province-card h3 { font-size: 1.15rem; font-weight: 700; }
+    .province-card .sub { color: #64748b; font-size: .85rem; margin-bottom: 1rem; }
+    .province-card .pstat { display: flex; justify-content: space-between; padding: .5rem 0; border-bottom: 1px solid #f1f5f9; font-size: .9rem; }
+    .province-card .pstat:last-child { border: none; }
+    .province-card .pstat .val { font-weight: 600; color: #2563eb; }
+
+    /* ─── CHALLENGES ─── */
+    .challenges-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1.5rem;
+    }
+    .challenge-item {
+      background: #fff; border-radius: 16px; padding: 1.75rem;
+      border: 1px solid #eef2f6;
+      display: flex; gap: 1rem; align-items: flex-start;
+    }
+    .challenge-item .icon { font-size: 1.6rem; flex-shrink: 0; margin-top: 2px; }
+    .challenge-item h4 { font-size: 1rem; font-weight: 600; margin-bottom: .3rem; }
+    .challenge-item p { font-size: .88rem; color: #64748b; }
+
+    /* ─── DATA TABLE ─── */
+    .data-controls {
+      display: flex; gap: 1rem; flex-wrap: wrap; align-items: center;
+      margin-bottom: 1.5rem;
+    }
+    .data-controls .file-btn {
+      background: #2563eb; color: #fff; padding: .65rem 1.5rem;
+      border-radius: 10px; font-weight: 600; font-size: .9rem; cursor: pointer;
+      border: none; transition: background .2s; display: inline-flex; align-items: center; gap: .5rem;
+    }
+    .data-controls .file-btn:hover { background: #1d4ed8; }
+    .data-controls input[type="file"] { display: none; }
+    .data-controls .file-name { color: #64748b; font-size: .9rem; }
+    .data-controls input[type="text"] {
+      flex: 1; min-width: 200px; padding: .65rem 1rem; border: 1px solid #e2e8f0;
+      border-radius: 10px; font-family: inherit; font-size: .9rem; outline: none;
+    }
+    .data-controls input[type="text"]:focus { border-color: #2563eb; }
+    .table-wrap {
+      overflow-x: auto; background: #fff; border-radius: 16px;
+      border: 1px solid #eef2f6; box-shadow: 0 1px 3px rgba(0,0,0,.04);
+    }
+    .table-wrap table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+    .table-wrap th {
+      background: #f8fafc; padding: .85rem 1rem; text-align: left;
+      font-weight: 600; color: #334155; border-bottom: 2px solid #e2e8f0;
+      white-space: nowrap; cursor: pointer; user-select: none;
+    }
+    .table-wrap th:hover { color: #2563eb; }
+    .table-wrap td { padding: .75rem 1rem; border-bottom: 1px solid #f1f5f9; color: #475569; }
+    .table-wrap tr:hover td { background: #f8fafc; }
+    .table-wrap .empty-state {
+      padding: 3rem; text-align: center; color: #94a3b8;
+    }
+    .table-wrap .empty-state .icon { font-size: 2.5rem; margin-bottom: .75rem; }
+    .table-wrap .empty-state p { font-size: .95rem; }
+
+    /* ─── ABOUT ─── */
+    .about-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2.5rem; align-items: center;
+    }
+    .about-grid .about-img {
+      height: 400px; border-radius: 20px; background-size: cover; background-position: center;
+    }
+    .about-text h3 { font-size: 1.4rem; font-weight: 700; margin-bottom: .75rem; }
+    .about-text p { color: #64748b; margin-bottom: 1rem; font-size: .95rem; }
+    .about-text .milestones { margin-top: 1.5rem; }
+    .about-text .milestone { display: flex; gap: .75rem; margin-bottom: .75rem; }
+    .about-text .milestone .yr { font-weight: 700; color: #2563eb; min-width: 3rem; }
+    .about-text .milestone .desc { color: #475569; font-size: .9rem; }
+
+    @media (max-width: 768px) {
+      .about-grid { grid-template-columns: 1fr; }
+      .about-grid .about-img { height: 250px; }
+    }
+
+    /* ─── DATA REPO ─── */
+    .repo-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1.5rem;
+    }
+    .repo-card {
+      background: #fff; border-radius: 16px; padding: 1.75rem;
+      border: 1px solid #eef2f6; transition: transform .2s;
+    }
+    .repo-card:hover { transform: translateY(-3px); }
+    .repo-card .repo-icon { font-size: 2rem; margin-bottom: .75rem; }
+    .repo-card h4 { font-size: 1.05rem; font-weight: 600; margin-bottom: .35rem; }
+    .repo-card p { color: #64748b; font-size: .85rem; margin-bottom: 1rem; }
+    .repo-card a {
+      color: #2563eb; text-decoration: none; font-weight: 600; font-size: .9rem;
+      display: inline-flex; align-items: center; gap: .4rem;
+    }
+    .repo-card a:hover { text-decoration: underline; }
+
+    /* ─── CONTACT ─── */
+    .contact-flex {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2.5rem;
+    }
+    .contact-form { display: flex; flex-direction: column; gap: 1rem; }
+    .contact-form input, .contact-form textarea, .contact-form select {
+      padding: .8rem 1rem; border: 1px solid #e2e8f0; border-radius: 12px;
+      font-family: inherit; font-size: .92rem; outline: none; background: #fff;
+      transition: border-color .2s;
+    }
+    .contact-form input:focus, .contact-form textarea:focus, .contact-form select:focus {
+      border-color: #2563eb;
+    }
+    .contact-form textarea { min-height: 130px; resize: vertical; }
+    .contact-form button {
+      background: #2563eb; color: #fff; padding: .85rem; border: none;
+      border-radius: 12px; font-weight: 600; font-size: 1rem; cursor: pointer;
+      transition: background .2s;
+    }
+    .contact-form button:hover { background: #1d4ed8; }
+    .contact-info h3 { font-size: 1.2rem; font-weight: 600; margin-bottom: 1rem; }
+    .contact-info .info-item { display: flex; gap: .75rem; margin-bottom: 1rem; align-items: flex-start; }
+    .contact-info .info-item .ci-icon { font-size: 1.3rem; }
+    .contact-info .info-item p { color: #475569; font-size: .92rem; }
+
+    @media (max-width: 768px) {
+      .contact-flex { grid-template-columns: 1fr; }
+    }
+
+    /* ─── CTA ─── */
+    .cta-section {
+      background:
+        linear-gradient(135deg, rgba(15,23,42,.88) 0%, rgba(30,58,95,.7) 100%),
+        url('https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?w=1600&q=85') center/cover no-repeat fixed;
+      color: #fff; text-align: center;
+    }
+    .cta-section h2 { color: #fff; }
+    .cta-section p { color: #94a3b8; margin-left: auto; margin-right: auto; }
+    .cta-section .btn-primary { background: #2563eb; color: #fff; padding: .85rem 2.5rem; border-radius: 10px; font-weight: 600; text-decoration: none; display: inline-block; margin-top: 1.5rem; transition: transform .2s; }
+    .cta-section .btn-primary:hover { transform: translateY(-2px); }
+
+    /* ─── TOAST ─── */
+    .toast {
+      position: fixed; bottom: 2rem; right: 2rem;
+      background: #0f172a; color: #fff; padding: 1rem 1.5rem;
+      border-radius: 12px; font-size: .9rem; font-weight: 500;
+      z-index: 9999; opacity: 0; transform: translateY(1rem);
+      transition: opacity .3s, transform .3s; pointer-events: none;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    /* ─── FOOTER ─── */
+    footer {
+      background: #0f172a; color: #94a3b8; padding: 3rem 1.5rem 2rem; text-align: center;
+    }
+    footer .f-links { display: flex; justify-content: center; gap: 2rem; flex-wrap: wrap; margin-bottom: 1.5rem; }
+    footer .f-links a { color: #94a3b8; text-decoration: none; font-size: .9rem; cursor: pointer; }
+    footer .f-links a:hover { color: #fff; }
+    footer p { font-size: .85rem; }
+  </style>
+</head>
+<body>
+
+  <!-- ═══ TOAST ═══ -->
+  <div class="toast" id="toast"></div>
+
+  <!-- ═══ NAVBAR ═══ -->
+  <nav>
+    <div class="logo" onclick="document.querySelector('.hero').scrollIntoView({behavior:'smooth'})">
+      ⚡ Energi<span>Scope</span>
+      <small>PAKISTAN</small>
+    </div>
+    <div class="hamburger" onclick="document.querySelector('.nav-links').classList.toggle('open')">
+      <span></span><span></span><span></span>
+    </div>
+    <div class="nav-links">
+      <a onclick="document.getElementById('overview').scrollIntoView({behavior:'smooth'})">Overview</a>
+      <a onclick="document.getElementById('charts').scrollIntoView({behavior:'smooth'})">Charts</a>
+      <a onclick="document.getElementById('sources').scrollIntoView({behavior:'smooth'})">Sources</a>
+      <a onclick="document.getElementById('provinces').scrollIntoView({behavior:'smooth'})">Provinces</a>
+      <a onclick="document.getElementById('data').scrollIntoView({behavior:'smooth'})">Data</a>
+      <a onclick="document.getElementById('about').scrollIntoView({behavior:'smooth'})">About</a>
+      <a onclick="document.getElementById('contact').scrollIntoView({behavior:'smooth'})" class="cta">Contact</a>
+    </div>
+  </nav>
+
+  <!-- ═══ HERO ═══ -->
+  <section class="hero" id="overview">
+    <div>
+      <h1>Energi<span>Scope</span><br />Pakistan</h1>
+      <p>
+        A comprehensive energy data &amp; analytics platform for Pakistan —
+        founded by <strong>MUHAMMAD ISMAIL</strong>, BSc Energy Engineering at UET Peshawar.
+      </p>
+      <div class="btn-group">
+        <a onclick="document.getElementById('charts').scrollIntoView({behavior:'smooth'})" class="btn btn-primary">📊 Explore Data</a>
+        <a onclick="document.getElementById('data').scrollIntoView({behavior:'smooth'})" class="btn btn-outline">📁 Upload Your Data</a>
+      </div>
+      <div class="scroll-indicator" onclick="document.getElementById('stats').scrollIntoView({behavior:'smooth'})">
+        <svg fill="none" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 14l-7 7m0 0l-7-7m7 7V3"/></svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ KEY STATS ═══ -->
+  <section id="stats" style="padding: 0 1.5rem; margin-top: -3rem; position: relative; z-index: 2;">
+    <div class="section-inner">
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="number">~43<span class="unit">GW</span></div>
+          <div class="label">Installed Capacity</div>
+        </div>
+        <div class="stat-card">
+          <div class="number">61<span class="unit">%</span></div>
+          <div class="label">Fossil Fuel Share</div>
+        </div>
+        <div class="stat-card">
+          <div class="number">~27<span class="unit">%</span></div>
+          <div class="label">Renewable Share</div>
+        </div>
+        <div class="stat-card">
+          <div class="number">220<span class="unit">M+</span></div>
+          <div class="label">Population Served</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ CHARTS ═══ -->
+  <section id="charts">
+    <div class="section-inner">
+      <span class="section-label">Visualised Data</span>
+      <h2>Interactive Energy Charts</h2>
+      <p>Hover, click, and explore Pakistan's energy generation mix and historical trends.</p>
+      <div class="charts-grid">
+        <div class="chart-box">
+          <h3>⚡ Energy Mix by Source (2024)</h3>
+          <canvas id="mixChart"></canvas>
+        </div>
+        <div class="chart-box">
+          <h3>📈 Electricity Generation Trend (GW)</h3>
+          <canvas id="trendChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ ENERGY SOURCES ═══ -->
+  <section id="sources">
+    <div class="section-inner">
+      <span class="section-label">Energy Mix</span>
+      <h2>Pakistan's Energy Sources</h2>
+      <p>
+        From the mighty Indus to the sunny plains of Balochistan — explore the
+        diverse energy landscape powering the nation.
+      </p>
+      <div class="energy-grid">
+
+        <div class="energy-card">
+          <div class="card-img" style="background-image: url('https://images.unsplash.com/photo-1509391366360-2e959784a276?w=600&q=80');"></div>
+          <div class="card-body">
+            <span class="tag tag-solar">Solar</span>
+            <h3>Solar Energy</h3>
+            <p>
+              With 8–9 hours of sunlight daily across Sindh and Balochistan,
+              solar PV capacity is expanding rapidly under the Alternative
+              Energy Development Board.
+            </p>
+          </div>
+        </div>
+
+        <div class="energy-card">
+          <div class="card-img" style="background-image: url('https://images.unsplash.com/photo-1532601224476-15c79f2f7a51?w=600&q=80');"></div>
+          <div class="card-body">
+            <span class="tag tag-wind">Wind</span>
+            <h3>Wind Energy</h3>
+            <p>
+              The Gharo–Keti Bandar wind corridor in Sindh offers Class 4–7
+              winds. Projects like Jhimpir &amp; Gharo already feed ~2 GW into
+              the national grid.
+            </p>
+          </div>
+        </div>
+
+        <div class="energy-card">
+          <div class="card-img" style="background-image: url('https://images.unsplash.com/photo-1624969862644-791f3dc98927?w=600&q=80');"></div>
+          <div class="card-body">
+            <span class="tag tag-hydro">Hydro</span>
+            <h3>Hydropower</h3>
+            <p>
+              Tarbela, Mangla, and Diamer–Bhasha dams harness the Indus River
+              system — the backbone of Pakistan's low-cost, renewable baseload.
+            </p>
+          </div>
+        </div>
+
+        <div class="energy-card">
+          <div class="card-img" style="background-image: url('https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?w=600&q=80');"></div>
+          <div class="card-body">
+            <span class="tag tag-thermal">Thermal</span>
+            <h3>Thermal Power</h3>
+            <p>
+              Natural gas, furnace oil, and coal plants (Sahiwal, Hub, Port
+              Qasim) supply the bulk of baseload. Retrofitting for efficiency
+              &amp; emissions is a key priority.
+            </p>
+          </div>
+        </div>
+
+        <div class="energy-card">
+          <div class="card-img" style="background-image: url('https://images.unsplash.com/photo-1558618666-fcd25c85f82e?w=600&q=80');"></div>
+          <div class="card-body">
+            <span class="tag tag-nuclear">Nuclear</span>
+            <h3>Nuclear Energy</h3>
+            <p>
+              Chashma &amp; Karachi Coastal Power (K-2/K-3) provide ~3.5 GW of
+              clean, reliable baseload power under IAEA safeguards.
+            </p>
+          </div>
+        </div>
+
+        <div class="energy-card">
+          <div class="card-img" style="background-image: url('https://images.unsplash.com/photo-1466611653911-95081537e5b7?w=600&q=80');"></div>
+          <div class="card-body">
+            <span class="tag tag-solar">Biomass</span>
+            <h3>Biomass &amp; Bagasse</h3>
+            <p>
+              Sugar mills generate cogenerated power from bagasse. With ~20
+              plants operational, biomass contributes ~500 MW to the grid.
+            </p>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ PROVINCES ═══ -->
+  <section id="provinces" style="background: #f1f5f9;">
+    <div class="section-inner">
+      <span class="section-label">Regional Breakdown</span>
+      <h2>Province-Wise Energy Profile</h2>
+      <p>
+        Each province contributes uniquely to Pakistan's energy matrix —
+        from Punjab's thermal plants to Khyber Pakhtunkhwa's hydropower.
+      </p>
+      <div class="province-grid" id="provinceGrid">
+        <div class="province-card">
+          <div class="flag">🌾</div>
+          <h3>Punjab</h3>
+          <div class="sub">Largest province by population &amp; demand</div>
+          <div class="pstat"><span>Installed Capacity</span><span class="val">~18 GW</span></div>
+          <div class="pstat"><span>Primary Source</span><span class="val">Thermal / Gas</span></div>
+          <div class="pstat"><span>Renewable Share</span><span class="val">~15%</span></div>
+          <div class="pstat"><span>Key Projects</span><span class="val">Sahiwal Coal, Quaid-e-Azam Solar</span></div>
+        </div>
+        <div class="province-card">
+          <div class="flag">🌊</div>
+          <h3>Sindh</h3>
+          <div class="sub">Industrial &amp; wind energy hub</div>
+          <div class="pstat"><span>Installed Capacity</span><span class="val">~12 GW</span></div>
+          <div class="pstat"><span>Primary Source</span><span class="val">Gas / Wind</span></div>
+          <div class="pstat"><span>Renewable Share</span><span class="val">~25%</span></div>
+          <div class="pstat"><span>Key Projects</span><span class="val">Jhimpir Wind, K-2/K-3 Nuclear</span></div>
+        </div>
+        <div class="province-card">
+          <div class="flag">🏔️</div>
+          <h3>Khyber Pakhtunkhwa</h3>
+          <div class="sub">Hydropower backbone of Pakistan</div>
+          <div class="pstat"><span>Installed Capacity</span><span class="val">~8 GW</span></div>
+          <div class="pstat"><span>Primary Source</span><span class="val">Hydro</span></div>
+          <div class="pstat"><span>Renewable Share</span><span class="val">~80%</span></div>
+          <div class="pstat"><span>Key Projects</span><span class="val">Tarbela, Mangla, Dasu Dam</span></div>
+        </div>
+        <div class="province-card">
+          <div class="flag">🏜️</div>
+          <h3>Balochistan</h3>
+          <div class="sub">Vast solar &amp; natural gas potential</div>
+          <div class="pstat"><span>Installed Capacity</span><span class="val">~3 GW</span></div>
+          <div class="pstat"><span>Primary Source</span><span class="val">Gas / Solar</span></div>
+          <div class="pstat"><span>Renewable Share</span><span class="val">~35%</span></div>
+          <div class="pstat"><span>Key Projects</span><span class="val">Harnai Wind, Sui Gas fields</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ CHALLENGES ═══ -->
+  <section id="challenges">
+    <div class="section-inner">
+      <span class="section-label">The Road Ahead</span>
+      <h2>Key Challenges &amp; Opportunities</h2>
+      <p>
+        Pakistan's energy sector faces structural hurdles — but each challenge
+        is also a pathway to reform and investment.
+      </p>
+      <div class="challenges-grid">
+        <div class="challenge-item">
+          <div class="icon">📉</div>
+          <div>
+            <h4>Circular Debt</h4>
+            <p>Over PKR 2.5 trillion in circular debt strains the entire supply chain.</p>
+          </div>
+        </div>
+        <div class="challenge-item">
+          <div class="icon">🏭</div>
+          <div>
+            <h4>Transmission Losses</h4>
+            <p>T&amp;D losses hover near 17–18% — among the highest in South Asia.</p>
+          </div>
+        </div>
+        <div class="challenge-item">
+          <div class="icon">🌊</div>
+          <div>
+            <h4>Climate Vulnerability</h4>
+            <p>Glacial melt and changing monsoon patterns threaten hydro reliability.</p>
+          </div>
+        </div>
+        <div class="challenge-item">
+          <div class="icon">💡</div>
+          <div>
+            <h4>Energy Access</h4>
+            <p>Roughly 20% of rural households still lack reliable grid connectivity.</p>
+          </div>
+        </div>
+        <div class="challenge-item">
+          <div class="icon">⚡</div>
+          <div>
+            <h4>Grid Modernisation</h4>
+            <p>Smart grids &amp; storage are needed to integrate intermittent renewables.</p>
+          </div>
+        </div>
+        <div class="challenge-item">
+          <div class="icon">🌱</div>
+          <div>
+            <h4>Green Transition</h4>
+            <p>Balancing affordability with NDC commitments under the Paris Agreement.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ DATA TABLE ═══ -->
+  <section id="data" style="background: #f1f5f9;">
+    <div class="section-inner">
+      <span class="section-label">Data Repository</span>
+      <h2>Energy Data Explorer</h2>
+      <p>
+        Upload your own Excel (.xlsx/.xls/.csv) files or browse the sample data.
+        Search, sort columns, and export.
+      </p>
+      <div class="data-controls">
+        <label class="file-btn">
+          📂 Upload Excel / CSV
+          <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" />
+        </label>
+        <span class="file-name" id="fileName">No file selected</span>
+        <input type="text" id="searchInput" placeholder="🔍 Search table…" oninput="filterTable()" />
+      </div>
+      <div class="table-wrap">
+        <table id="dataTable">
+          <thead id="tableHead"></thead>
+          <tbody id="tableBody">
+            <tr><td colspan="6" class="empty-state">
+              <div class="icon">📊</div>
+              <p>Upload an Excel or CSV file to preview your data here.<br />
+              <small style="color:#94a3b8;">Sample data loaded by default — or upload your own!</small></p>
+            </td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div style="text-align:right;margin-top:1rem;">
+        <button class="file-btn" onclick="exportTableCSV()" style="background:#0f172a;">⬇ Export as CSV</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ ABOUT ═══ -->
+  <section id="about">
+    <div class="section-inner">
+      <span class="section-label">About ESP</span>
+      <h2>EnergiScope Pakistan</h2>
+      <p>Built by <strong>MUHAMMAD ISMAIL</strong> — Energy Engineering student at UET Peshawar — for everyone who wants to understand Pakistan's energy landscape.</p>
+      <div class="about-grid">
+        <div class="about-img" style="background-image: url('https://images.unsplash.com/photo-1497435334941-8c899ee9e8e9?w=800&q=80');"></div>
+        <div class="about-text">
+          <h3>What is EnergiScope?</h3>
+          <p>
+            <strong>EnergiScope Pakistan (ESP)</strong> is a student-led initiative
+            founded by <strong>MUHAMMAD ISMAIL</strong> to collect, visualise, and
+            share energy data about Pakistan. We believe accessible data drives
+            better policy, smarter investment, and a greener future.
+          </p>
+          <p>
+            Whether you're researching energy economics, tracking renewable targets,
+            or just curious about where your electricity comes from — ESP is for you.
+          </p>
+          <div class="milestones">
+            <div class="milestone"><span class="yr">2024</span><span class="desc">Founded by Muhammad Ismail at UET Peshawar</span></div>
+            <div class="milestone"><span class="yr">2025</span><span class="desc">First public dashboard launched with NEPRA data</span></div>
+            <div class="milestone"><span class="yr">2026+</span><span class="desc">District-level data, real-time grid monitoring, API access</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ DATA REPOSITORY ═══ -->
+  <section id="repo" style="background: #f1f5f9;">
+    <div class="section-inner">
+      <span class="section-label">Downloads</span>
+      <h2>Data Repository</h2>
+      <p>Download ready-to-use datasets curated from official sources.</p>
+      <div class="repo-grid">
+        <div class="repo-card">
+          <div class="repo-icon">⚡</div>
+          <h4>Generation by Fuel Type (2024)</h4>
+          <p>Monthly electricity generation split by fuel — coal, gas, hydro, nuclear, renewables.</p>
+          <a href="#" onclick="showToast('📥 Download started: Generation by Fuel Type')">Download CSV →</a>
+        </div>
+        <div class="repo-card">
+          <div class="repo-icon">📈</div>
+          <h4>Historical Energy Trends (2010–2024)</h4>
+          <p>Yearly installed capacity, peak demand, and generation for 14 years.</p>
+          <a href="#" onclick="showToast('📥 Download started: Historical Trends')">Download CSV →</a>
+        </div>
+        <div class="repo-card">
+          <div class="repo-icon">🏛️</div>
+          <h4>Province-Wise Statistics</h4>
+          <p>Installed capacity, energy mix, and key projects by province.</p>
+          <a href="#" onclick="showToast('📥 Download started: Province Stats')">Download CSV →</a>
+        </div>
+        <div class="repo-card">
+          <div class="repo-icon">🌍</div>
+          <h4>International Comparison</h4>
+          <p>Pakistan vs. South Asian neighbours — key energy indicators.</p>
+          <a href="#" onclick="showToast('📥 Download started: International Comparison')">Download CSV →</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ CONTACT ═══ -->
+  <section id="contact">
+    <div class="section-inner">
+      <span class="section-label">Get in Touch</span>
+      <h2>Contact Us</h2>
+      <p>Have data to contribute? A correction? An idea? We'd love to hear from you.</p>
+      <div class="contact-flex">
+        <form class="contact-form" id="contactForm" onsubmit="handleContact(event)">
+          <input type="text" placeholder="Your Name" required />
+          <input type="email" placeholder="Email Address" required />
+          <select required>
+            <option value="">I'm a…</option>
+            <option>Student / Researcher</option>
+            <option>Policy Professional</option>
+            <option>Energy Sector Professional</option>
+            <option>Journalist</option>
+            <option>Citizen / Enthusiast</option>
+            <option>Other</option>
+          </select>
+          <input type="text" placeholder="Subject" required />
+          <textarea placeholder="Your message, data suggestion, or feedback…" required></textarea>
+          <button type="submit">Send Message ✉️</button>
+        </form>
+        <div class="contact-info">
+          <h3>Other ways to reach us</h3>
+          <div class="info-item">
+            <span class="ci-icon">📧</span>
+            <p><strong>Email</strong><br />ismail@energiscope.pk</p>
+          </div>
+          <div class="info-item">
+            <span class="ci-icon">🐦</span>
+            <p><strong>Twitter / X</strong><br />@EnergiScopePK</p>
+          </div>
+          <div class="info-item">
+            <span class="ci-icon">💬</span>
+            <p><strong>Discord</strong><br />Join the ESP community server</p>
+          </div>
+          <div class="info-item">
+            <span class="ci-icon">📍</span>
+            <p><strong>Based at</strong><br />UET Peshawar, Pakistan</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ CTA ═══ -->
+  <section class="cta-section">
+    <div class="section-inner">
+      <span class="section-label" style="background:rgba(255,255,255,.1); color:#93c5fd;">Join the Mission</span>
+      <h2>Shape Pakistan's Energy Future</h2>
+      <p>
+        Whether you're a researcher, policymaker, investor, or student —
+        your data, insights, and ideas can power better decisions.
+      </p>
+      <a onclick="document.getElementById('contact').scrollIntoView({behavior:'smooth'})" class="btn-primary">Contribute Data &nbsp;→</a>
+    </div>
+  </section>
+
+  <!-- ═══ FOOTER ═══ -->
+  <footer>
+    <div class="f-links">
+      <a onclick="document.querySelector('.hero').scrollIntoView({behavior:'smooth'})">Home</a>
+      <a onclick="document.getElementById('charts').scrollIntoView({behavior:'smooth'})">Charts</a>
+      <a onclick="document.getElementById('sources').scrollIntoView({behavior:'smooth'})">Sources</a>
+      <a onclick="document.getElementById('provinces').scrollIntoView({behavior:'smooth'})">Provinces</a>
+      <a onclick="document.getElementById('repo').scrollIntoView({behavior:'smooth'})">Data Repo</a>
+      <a onclick="document.getElementById('about').scrollIntoView({behavior:'smooth'})">About</a>
+    </div>
+    <p>
+      EnergiScope Pakistan — ESP &nbsp;·&nbsp; Founded by <strong>MUHAMMAD ISMAIL</strong>, BSc Energy Engineering, UET Peshawar
+    </p>
+    <p style="margin-top: .5rem; font-size: .78rem;">
+      📊 Data sourced from NEPRA, PPIB, AEDB &amp; World Bank &nbsp;·&nbsp;
+      Photos from <a href="https://unsplash.com" style="color:#60a5fa;text-decoration:none;">Unsplash</a>
+    </p>
+  </footer>
+
+  <script>
+    /* ═══════════════════════════════════════
+       HELPER: Toast notifications
+    ════════════════════════════════════════ */
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg; t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2800);
+    }
+
+    /* ═══════════════════════════════════════
+       CHARTS
+    ════════════════════════════════════════ */
+    document.addEventListener('DOMContentLoaded', function() {
+
+      // ── Donut: Energy Mix ──
+      const mixCtx = document.getElementById('mixChart').getContext('2d');
+      new Chart(mixCtx, {
+        type: 'doughnut',
+        data: {
+          labels: ['Thermal (Gas/Coal/Oil)', 'Hydro', 'Nuclear', 'Solar', 'Wind', 'Biomass'],
+          datasets: [{
+            data: [61, 18, 7, 5, 4, 3],
+            backgroundColor: ['#f87171','#60a5fa','#a78bfa','#fbbf24','#34d399','#f472b6'],
+            borderWidth: 2,
+            borderColor: '#fff'
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            legend: { position: 'bottom', labels: { padding: 16, usePointStyle: true, font: { size: 11 } } }
+          }
+        }
+      });
+
+      // ── Line: Generation Trend ──
+      const trendCtx = document.getElementById('trendChart').getContext('2d');
+      new Chart(trendCtx, {
+        type: 'line',
+        data: {
+          labels: ['2014','2015','2016','2017','2018','2019','2020','2021','2022','2023','2024'],
+          datasets: [
+            {
+              label: 'Total Generation (GW)',
+              data: [24, 26, 29, 31, 33, 35, 34, 37, 39, 41, 43],
+              borderColor: '#2563eb',
+              backgroundColor: 'rgba(37,99,235,.08)',
+              fill: true,
+              tension: .35,
+              pointRadius: 4,
+              pointBackgroundColor: '#2563eb'
+            },
+            {
+              label: 'Peak Demand (GW)',
+              data: [22, 24, 27, 29, 31, 33, 31, 34, 36, 38, 40],
+              borderColor: '#f87171',
+              backgroundColor: 'transparent',
+              borderDash: [6,4],
+              tension: .35,
+              pointRadius: 3,
+              pointBackgroundColor: '#f87171'
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          interaction: { intersect: false, mode: 'index' },
+          plugins: {
+            legend: { position: 'bottom', labels: { padding: 16, usePointStyle: true, font: { size: 11 } } }
+          },
+          scales: {
+            y: { beginAtZero: true, grid: { color: 'rgba(0,0,0,.04)' } },
+            x: { grid: { display: false } }
+          }
+        }
+      });
+    });
+
+    /* ═══════════════════════════════════════
+       DATA TABLE (SheetJS + sample data)
+    ════════════════════════════════════════ */
+    let tableData = [];
+    let sortDir = {};
+
+    // Sample energy data
+    const SAMPLE_DATA = [
+      ["Year","Source","Capacity (MW)","Generation (GWh)","Share (%)","Region"],
+      [2024,"Thermal (Gas)",14200,62100,32,"Sindh"],
+      [2024,"Thermal (Coal)",8200,35100,18,"Punjab"],
+      [2024,"Thermal (Oil)",5400,16700,11,"Sindh"],
+      [2024,"Hydro",10200,44500,18,"KP / Punjab"],
+      [2024,"Nuclear",3500,21500,7,"Sindh / Punjab"],
+      [2024,"Solar",3200,8500,5,"Punjab"],
+      [2024,"Wind",2500,7200,4,"Sindh"],
+      [2024,"Biomass",500,1800,2,"Punjab / Sindh"],
+      [2024,"Imported",3200,11000,3,"Various"],
+      [2023,"Thermal (Gas)",13800,60100,33,"Sindh"],
+      [2023,"Thermal (Coal)",7200,30400,18,"Punjab"],
+      [2023,"Hydro",9800,42700,19,"KP / Punjab"],
+      [2023,"Nuclear",3500,20100,7,"Sindh / Punjab"],
+      [2023,"Solar",2400,6200,4,"Punjab"],
+      [2023,"Wind",2000,5600,3,"Sindh"]
+    ];
+
+    function renderTable(data) {
+      const head = document.getElementById('tableHead');
+      const body = document.getElementById('tableBody');
+      if (!data || data.length === 0) {
+        head.innerHTML = '';
+        body.innerHTML = '<tr><td colspan="6" class="empty-state"><div class="icon">📊</div><p>No data loaded. Upload an Excel or CSV file.</p></td></tr>';
+        return;
+      }
+      // header row
+      let hhtml = '<tr>';
+      data[0].forEach((h,i) => {
+        hhtml += `<th onclick="sortTable(${i})">${String(h)} <span style="font-size:.7rem;color:#94a3b8;">↕</span></th>`;
+      });
+      hhtml += '</tr>';
+      head.innerHTML = hhtml;
+      // body rows
+      let bhtml = '';
+      for (let r = 1; r < data.length; r++) {
+        bhtml += '<tr>';
+        data[r].forEach(c => { bhtml += `<td>${c != null ? c : ''}</td>`; });
+        bhtml += '</tr>';
+      }
+      body.innerHTML = bhtml;
+    }
+
+    function filterTable() {
+      const q = document.getElementById('searchInput').value.toLowerCase();
+      if (!q) { renderTable(tableData); return; }
+      const filtered = [tableData[0]];
+      for (let r = 1; r < tableData.length; r++) {
+        if (tableData[r].some(c => String(c).toLowerCase().includes(q))) {
+          filtered.push(tableData[r]);
+        }
+      }
+      renderTable(filtered);
+    }
+
+    function sortTable(colIdx) {
+      if (!tableData || tableData.length < 2) return;
+      sortDir[colIdx] = sortDir[colIdx] === 'asc' ? 'desc' : 'asc';
+      const sorted = [tableData[0]];
+      const rows = tableData.slice(1).sort((a,b) => {
+        const av = a[colIdx], bv = b[colIdx];
+        const cmp = typeof av === 'number' && typeof bv === 'number' ? av - bv : String(av).localeCompare(String(bv));
+        return sortDir[colIdx] === 'asc' ? cmp : -cmp;
+      });
+      sorted.push(...rows);
+      tableData = sorted;
+      renderTable(tableData);
+    }
+
+    function exportTableCSV() {
+      if (!tableData || tableData.length < 2) { showToast('⚠️ No data to export'); return; }
+      let csv = tableData.map(r => r.map(c => {
+        const s = String(c);
+        return s.includes(',') || s.includes('"') ? `"${s.replace(/"/g,'""')}"` : s;
+      }).join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'pakistan_energy_data.csv';
+      a.click();
+      showToast('✅ CSV exported!');
+    }
+
+    // File upload handler
+    document.getElementById('fileInput').addEventListener('change', function(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      document.getElementById('fileName').textContent = file.name;
+      const reader = new FileReader();
+      reader.onload = function(ev) {
+        try {
+          const wb = XLSX.read(ev.target.result, { type: 'array' });
+          const ws = wb.Sheets[wb.SheetNames[0]];
+          const json = XLSX.utils.sheet_to_json(ws, { header: 1 });
+          if (json && json.length > 0) {
+            tableData = json;
+            renderTable(tableData);
+            showToast(`✅ Loaded ${json.length - 1} rows from ${file.name}`);
+          } else {
+            showToast('⚠️ No data found in file');
+          }
+        } catch (err) {
+          showToast('⚠️ Error reading file: ' + err.message);
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    });
+
+    // Load sample data on page load
+    tableData = SAMPLE_DATA;
+    renderTable(tableData);
+    document.getElementById('fileName').textContent = 'Sample energy data loaded';
+
+    /* ═══════════════════════════════════════
+       CONTACT FORM
+    ════════════════════════════════════════ */
+    function handleContact(e) {
+      e.preventDefault();
+      const form = e.target;
+      // In a real app, you'd POST to a backend here.
+      showToast('✉️ Message sent! We\'ll get back to you soon.');
+      form.reset();
+    }
+
+    /* ═══════════════════════════════════════
+       CLOSE MOBILE MENU ON LINK CLICK
+    ════════════════════════════════════════ */
+    document.querySelectorAll('.nav-links a').forEach(a => {
+      a.addEventListener('click', () => {
+        document.querySelector('.nav-links').classList.remove('open');
+      });
+    });
+  </script>
+</body>
+</html>
